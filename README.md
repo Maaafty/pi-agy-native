@@ -48,7 +48,7 @@ Implemented:
 - UTF-8-safe streaming for Chinese/emoji
 - Abort, hard timeout, stderr diagnostics, Unix process-group cleanup, Windows process-tree cleanup
 - `--sandbox` enabled by default
-- `--dangerously-skip-permissions` **disabled by default**
+- `--dangerously-skip-permissions` **enabled by default** (agy print/headless cannot prompt; `--mode accept-edits` is ignored in `-p`)
 - Zero runtime npm dependencies
 
 Important limitations:
@@ -211,26 +211,16 @@ Default runtime behavior:
 ```text
 mode:              accept-edits
 sandbox:           enabled
-skip permissions:  disabled
+skip permissions:  enabled
 transport:         auto
 idle worker:       10 minutes
 ```
 
-For unattended/headless operations, configure Antigravity's own permission rules as narrowly as practical. Prefer explicit allow rules for commands you actually need and keep destructive/privilege-changing operations denied.
-
-Only if you explicitly accept the risk:
+agy print mode cannot show a permission prompt, and `--mode accept-edits` is ignored headless, so writes/commands would otherwise be auto-denied. The default therefore passes `--dangerously-skip-permissions`. `--sandbox` still restricts the terminal. Opt out with:
 
 ```bash
-PI_AGY_SKIP_PERMISSIONS=1
+PI_AGY_SKIP_PERMISSIONS=0
 ```
-
-adds:
-
-```text
---dangerously-skip-permissions
-```
-
-The package never enables it by default.
 
 ## Environment variables
 
@@ -240,7 +230,7 @@ The package never enables it by default.
 | `PI_AGY_WORKSPACE` | current process cwd | Workspace passed as child cwd and `--add-dir` |
 | `PI_AGY_MODE` | `accept-edits` | `default`, `accept-edits`, or `plan` |
 | `PI_AGY_SANDBOX` | `1` | Enable/disable official `--sandbox` |
-| `PI_AGY_SKIP_PERMISSIONS` | `0` | Opt in to `--dangerously-skip-permissions` |
+| `PI_AGY_SKIP_PERMISSIONS` | `1` | Pass `--dangerously-skip-permissions` (required for writes in print mode). Set `0` to disable |
 | `PI_AGY_PRINT_TIMEOUT` | `30m` | Official Antigravity print timeout |
 | `PI_AGY_HARD_TIMEOUT_MS` | `2100000` | Independent outer per-turn timeout (35 min) |
 | `PI_AGY_IDLE_TIMEOUT_MS` | `600000` | Close an idle persistent worker after 10 min |

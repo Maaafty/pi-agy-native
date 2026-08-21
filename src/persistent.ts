@@ -245,17 +245,13 @@ export class AgyPersistentWorker {
       turn.options.onUsage?.(turn.usage);
     }
 
-    if (turn.finalStatus && turn.finalStatus !== "SUCCESS") {
-      this.#rejectTurn(new Error(turn.finalError || this.#stderrForTurn().trim() || `agy reported ${turn.finalStatus}`));
-      return;
-    }
-
     if (!turn.response && turn.finalResponse) {
       turn.response = turn.finalResponse;
       turn.options.onTextDelta?.(turn.finalResponse);
     }
+    // agy may status=ERROR after a recovered tool failure while still emitting a reply.
     if (!turn.response) {
-      this.#rejectTurn(new Error(this.#stderrForTurn().trim() || "agy returned an empty response"));
+      this.#rejectTurn(new Error(turn.finalError || this.#stderrForTurn().trim() || (turn.finalStatus && turn.finalStatus !== "SUCCESS" ? `agy reported ${turn.finalStatus}` : "agy returned an empty response")));
       return;
     }
 

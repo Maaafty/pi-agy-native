@@ -137,15 +137,13 @@ export async function runAgy(options) {
         if (!sawResult) {
             throw new Error(stderr.trim() || `agy exited without a terminal result (code ${child.exitCode ?? "unknown"})`);
         }
-        if (finalStatus && finalStatus !== "SUCCESS") {
-            throw new Error(finalError || stderr.trim() || `agy reported ${finalStatus}`);
-        }
         if (!response && finalResponse) {
             response = finalResponse;
             options.onTextDelta?.(finalResponse);
         }
-        if (!response)
-            throw new Error(stderr.trim() || "agy returned an empty response");
+        if (!response) {
+            throw new Error(finalError || stderr.trim() || (finalStatus && finalStatus !== "SUCCESS" ? `agy reported ${finalStatus}` : "agy returned an empty response"));
+        }
         return {
             conversationId,
             response,

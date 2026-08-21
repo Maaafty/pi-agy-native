@@ -210,16 +210,12 @@ export class AgyPersistentWorker {
             turn.usage = normalizeUsage(event.result.usage);
             turn.options.onUsage?.(turn.usage);
         }
-        if (turn.finalStatus && turn.finalStatus !== "SUCCESS") {
-            this.#rejectTurn(new Error(turn.finalError || this.#stderrForTurn().trim() || `agy reported ${turn.finalStatus}`));
-            return;
-        }
         if (!turn.response && turn.finalResponse) {
             turn.response = turn.finalResponse;
             turn.options.onTextDelta?.(turn.finalResponse);
         }
         if (!turn.response) {
-            this.#rejectTurn(new Error(this.#stderrForTurn().trim() || "agy returned an empty response"));
+            this.#rejectTurn(new Error(turn.finalError || this.#stderrForTurn().trim() || (turn.finalStatus && turn.finalStatus !== "SUCCESS" ? `agy reported ${turn.finalStatus}` : "agy returned an empty response")));
             return;
         }
         this.#resolveTurn({

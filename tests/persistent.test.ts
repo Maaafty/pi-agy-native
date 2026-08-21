@@ -237,3 +237,18 @@ test("warmup reuses the same process for the first allowWorkerReuse=false turn",
   const pids = (await readFile(marker, "utf8")).trim().split(/\s+/);
   assert.equal(pids.length, 1);
 });
+
+test("persistent keeps a reply when agy status=ERROR after a recovered tool failure", { skip: process.platform === "win32" }, async () => {
+  const { executable, cwd } = await fakeAgy(`
+    let b = ""; process.stdin.setEncoding("utf8");
+    process.stdin.on("data", c => { b += c; while (b.includes("\\n")) { const i=b.indexOf("\\n"); const line=b.slice(0,i); b=b.slice(i+1); if(!line.trim()) continue;
+      console.log(JSON.stringify({ event: "step_update", step_update: { step_type: "agent_response", text_delta: "wrote it" } }));
+      console.log(JSON.stringify({ event: "result", result: { conversation_id: "c", status: "ERROR", error: "invalid artifact path", response: "wrote it" } }));
+    } });
+  `);
+  const manager = new AgyTransportManager();
+  const result = await manager.run({ ...base(executable, cwd), prompt: "write", allowWorkerReuse: false });
+  assert.equal(result.response, "wrote it");
+  assert.equal(manager.activeWorkers, 1);
+  await manager.clear();
+});

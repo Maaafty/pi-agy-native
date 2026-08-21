@@ -86,3 +86,23 @@ test("runAgy surfaces an in-band agy result error", { skip: process.platform ===
     /model unavailable/,
   );
 });
+
+test("runAgy keeps a reply when agy status=ERROR after a recovered tool failure", { skip: process.platform === "win32" }, async () => {
+  const { executable, cwd } = await fakeAgy(`
+    console.log(JSON.stringify({ event: "step_update", step_update: { step_type: "agent_response", text_delta: "wrote it" } }));
+    console.log(JSON.stringify({ event: "result", result: { status: "ERROR", error: "invalid artifact path", response: "wrote it" } }));
+  `);
+
+  const result = await runAgy({
+    executable,
+    workspace: cwd,
+    model,
+    mode: "plan",
+    sandbox: true,
+    skipPermissions: false,
+    printTimeout: "2m",
+    hardTimeoutMs: 10_000,
+    prompt: "test",
+  });
+  assert.equal(result.response, "wrote it");
+});
